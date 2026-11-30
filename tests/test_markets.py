@@ -682,8 +682,20 @@ class MatchbookMarketTest(unittest.TestCase):
     def test_event_id(self):
         self.assertEqual(self.market.event_id, 12345)
 
+    def test_market_type(self):
+        self.assertEqual(self.market.market_type, "WIN")
+
     def test_market_start_datetime(self):
         self.assertEqual(self.market.market_start_datetime, self.mock_market_book.start)
+
+    def test_event_name(self):
+        self.assertIsNone(self.market.event_name)
+
+    def test_country_code(self):
+        self.assertIsNone(self.market.country_code)
+
+    def test_venue(self):
+        self.assertIsNone(self.market.venue)
 
     def test_status(self):
         self.assertEqual(self.market.status, "open")

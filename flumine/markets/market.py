@@ -399,11 +399,27 @@ class MatchbookMarket(Market):
         return ""
 
     @property
+    def market_type(self) -> str:
+        return self.market_book.name.upper()
+
+    @property
     def market_start_datetime(self):
         if self.market_book:
             return self.market_book.start
         else:
             return datetime.datetime.fromtimestamp(0, tz=datetime.timezone.utc)
+
+    @property
+    def event_name(self) -> Optional[str]:
+        return None
+
+    @property
+    def country_code(self) -> Optional[str]:
+        return None
+
+    @property
+    def venue(self) -> Optional[str]:
+        return None
 
     @property
     def status(self) -> Optional[str]:
