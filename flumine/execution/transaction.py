@@ -93,7 +93,9 @@ class Transaction:
         else:
             raise OrderError("Order %s has already been placed" % order.id)
         if new_trade:
-            self.market.flumine.log_control(events.TradeEvent(order.trade))
+            self.market.flumine.log_control(
+                events.TradeEvent(order.trade, venue=order.VENUE)
+            )
         if execute:  # handles replaceOrder
             runner_context = order.trade.strategy.get_runner_context(*order.lookup)
             runner_context.place(order.trade.id)
