@@ -1,6 +1,7 @@
 import time
 import threading
 import logging
+import datetime
 from typing import Callable, Optional
 from betfairlightweight import BetfairError, filters, exceptions
 
@@ -285,3 +286,31 @@ def _get_cleared_market(flumine, betting_client, market_id: str) -> bool:
         return True
     else:
         return False
+
+
+def matchbook_settled_orders(context: dict, flumine) -> None:
+    start_of_today = datetime.datetime.now(datetime.timezone.utc).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    for client in flumine.clients:
+        if client.VENUE == VenueType.MATCHBOOK:
+            try:
+                bets = client.betting_client.get_settled_bets(after=start_of_today)
+            except Exception:
+                time.sleep(1)
+                logger.error("matchbook_settled_orders run error", exc_info=True)
+                continue
+
+            cleared_orders = []
+            for market in bets.markets:
+                for selection in market.selections:
+                    for bet in selection.bets:
+                        cleared_orders.append(bet)
+
+            if cleared_orders:
+                flumine.handler_queue.put(
+                    events.ClearedOrdersEvent(cleared_orders, venue=VenueType.MATCHBOOK)
+                )
+                flumine.log_control(
+                    events.ClearedOrdersEvent(cleared_orders, venue=VenueType.MATCHBOOK)
+                )

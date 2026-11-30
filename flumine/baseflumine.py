@@ -513,6 +513,23 @@ class BaseFlumine:
                 return
 
             meta_orders = market.blotter.process_cleared_orders(event.event)
+        elif event.venue == VenueType.MATCHBOOK:
+            market_id = "matchbook"
+            meta_orders = []
+            for cleared_order in event.event:
+                ref = cleared_order.offer_reference_id
+                # check every market for the order
+                for market in self.markets:
+                    try:
+                        order = market.blotter[str(ref)]
+                    except KeyError:
+                        continue
+                    if order:
+                        order.cleared_order = cleared_order
+                        meta_orders.append(order)
+                        break
+                else:
+                    continue
         else:
             logger.warning("Unknown venue in '_process_cleared_orders'")
             return
