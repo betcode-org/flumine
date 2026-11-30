@@ -418,3 +418,21 @@ class WorkersTest(unittest.TestCase):
             group_by="MARKET",
             customer_strategy_refs=[mock_config.customer_strategy_ref],
         )
+
+    @mock.patch("flumine.worker.events")
+    def test_matchbook_settled_orders(self, mock_events):
+        mock_client = mock.Mock(VENUE=VenueType.MATCHBOOK)
+        mock_cleared_bet = mock.Mock()
+        mock_settled_bets = mock.Mock(
+            markets=[mock.Mock(selections=[mock.Mock(bets=[mock_cleared_bet])])]
+        )
+        mock_client.betting_client.get_settled_bets.return_value = mock_settled_bets
+        mock_flumine = mock.Mock(clients=[mock_client])
+        worker.matchbook_settled_orders({}, mock_flumine)
+        mock_events.ClearedOrdersEvent.assert_called_with(
+            [mock_cleared_bet],
+            venue=VenueType.MATCHBOOK,
+        )
+        mock_flumine.log_control.assert_called_with(
+            mock_events.ClearedOrdersEvent.return_value
+        )

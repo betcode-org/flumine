@@ -301,12 +301,19 @@ def matchbook_settled_orders(context: dict, flumine) -> None:
                 logger.error("matchbook_settled_orders run error", exc_info=True)
                 continue
 
-            cleared_orders = []
+            cleared_markets, cleared_orders = [], []
             for market in bets.markets:
+                cleared_markets.append(market)
                 for selection in market.selections:
                     for bet in selection.bets:
                         cleared_orders.append(bet)
 
+            if cleared_markets:
+                flumine.handler_queue.put(
+                    events.ClearedMarketsEvent(
+                        cleared_markets, venue=VenueType.MATCHBOOK
+                    )
+                )
             if cleared_orders:
                 flumine.handler_queue.put(
                     events.ClearedOrdersEvent(cleared_orders, venue=VenueType.MATCHBOOK)
