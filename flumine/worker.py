@@ -191,22 +191,18 @@ def poll_market_closure(context: dict, flumine) -> None:
             continue
         for market in markets:
             if client.username not in market.orders_cleared:
-                if _get_cleared_orders(
-                    flumine, client.betting_client, market.market_id
-                ):
+                if _get_cleared_orders(flumine, client, market.market_id):
                     market.orders_cleared.append(client.username)
             if client.username not in market.market_cleared:
-                if _get_cleared_market(
-                    flumine, client.betting_client, market.market_id
-                ):
+                if _get_cleared_market(flumine, client, market.market_id):
                     market.market_cleared.append(client.username)
 
 
-def _get_cleared_orders(flumine, betting_client, market_id: str) -> bool:
+def _get_cleared_orders(flumine, client, market_id: str) -> bool:
     from_record = 0
     while True:
         try:
-            cleared_orders = betting_client.betting.list_cleared_orders(
+            cleared_orders = client.betting_client.betting.list_cleared_orders(
                 bet_status="SETTLED",
                 from_record=from_record,
                 market_ids=[market_id],
@@ -255,9 +251,9 @@ def _get_cleared_orders(flumine, betting_client, market_id: str) -> bool:
     return True
 
 
-def _get_cleared_market(flumine, betting_client, market_id: str) -> bool:
+def _get_cleared_market(flumine, client, market_id: str) -> bool:
     try:
-        cleared_markets = betting_client.betting.list_cleared_orders(
+        cleared_markets = client.betting_client.betting.list_cleared_orders(
             bet_status="SETTLED",
             market_ids=[market_id],
             customer_strategy_refs=(
@@ -282,7 +278,9 @@ def _get_cleared_market(flumine, betting_client, market_id: str) -> bool:
         return False
 
     if cleared_markets.orders:
-        flumine.handler_queue.put(events.ClearedMarketsEvent(cleared_markets))
+        flumine.handler_queue.put(
+            events.ClearedMarketsEvent(cleared_markets, client=client)
+        )
         return True
     else:
         return False
@@ -311,7 +309,7 @@ def matchbook_settled_orders(context: dict, flumine) -> None:
             if cleared_markets:
                 flumine.handler_queue.put(
                     events.ClearedMarketsEvent(
-                        cleared_markets, venue=VenueType.MATCHBOOK
+                        cleared_markets, venue=VenueType.MATCHBOOK, client=client
                     )
                 )
             if cleared_orders:
