@@ -24,10 +24,10 @@ class MatchbookExecution(BaseExecution):
     ) -> None:
         response = self._execution_helper(self.place, order_package)
         if response:
-            order_lookup = {int(o.id): o for o in order_package}
+            order_lookup = {str(o.id): o for o in order_package}
             for offer in response.offers:
                 # get order (can't rely on the order they are returned)
-                order = order_lookup.pop(int(offer.temp_id))
+                order = order_lookup.pop(str(offer.temp_id))
                 with order.trade:
                     self._order_logger(order, offer, order_package.package_type)
                     status = offer.status
@@ -35,7 +35,7 @@ class MatchbookExecution(BaseExecution):
                         logger.error(
                             "execute_place: Order error return code",
                             extra={
-                                "order_id": int(order.id),
+                                "order_id": order.id,
                                 "status": status,
                                 "response": offer,
                             },
@@ -62,10 +62,10 @@ class MatchbookExecution(BaseExecution):
     ) -> None:
         response = self._execution_helper(self.cancel, order_package)
         if response:
-            order_lookup = {int(o.id): o for o in order_package}
+            order_lookup = {str(o.id): o for o in order_package}
             for offer in response.offers:
                 # get order (can't rely on the order they are returned)
-                order = order_lookup.pop(int(offer.temp_id))
+                order = order_lookup.pop(str(offer.temp_id))
                 with order.trade:
                     self._order_logger(order, offer, order_package.package_type)
                     order.execution_complete()
@@ -89,10 +89,10 @@ class MatchbookExecution(BaseExecution):
     ) -> None:
         response = self._execution_helper(self.update, order_package)
         if response:
-            order_lookup = {int(o.id): o for o in order_package}
+            order_lookup = {str(o.id): o for o in order_package}
             for offer in response.offers:
                 # get order (can't rely on the order they are returned)
-                order = order_lookup.pop(int(offer.temp_id))
+                order = order_lookup.pop(str(offer.temp_id))
                 with order.trade:
                     self._order_logger(order, offer, order_package.package_type)
                     status = offer.status
@@ -101,7 +101,7 @@ class MatchbookExecution(BaseExecution):
                         logger.error(
                             "execute_update: Order error return code",
                             extra={
-                                "order_id": int(order.id),
+                                "order_id": order.id,
                                 "status": status,
                                 "response": offer,
                             },

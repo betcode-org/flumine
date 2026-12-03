@@ -151,7 +151,7 @@ def process_matchbook_current_orders(
     markets: Markets, strategies: Strategies, event, log_control, add_market
 ) -> None:
     for current_order in event.event:
-        order_id = current_order.temp_id
+        order_id = str(current_order.temp_id)
         order = markets.get_order(
             market_id=current_order.market_id,
             order_id=order_id,
