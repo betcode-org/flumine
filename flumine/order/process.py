@@ -176,12 +176,12 @@ def process_matchbook_current_order(
     # update
     order.update_current_order(current_order)
 
-    # pick up Delayed orders
-    if order.bet_id is None and current_order.id:
-        order.responses.placed(dt=True)
-        order.bet_id = current_order.id
-        order.executable()
-        log_control(OrderEvent(order, venue=order.VENUE))
+    # # pick up Delayed orders
+    # if order.bet_id is None and current_order.id:
+    #     order.responses.placed(dt=True)
+    #     order.bet_id = current_order.id
+    #     order.executable()
+    #     log_control(OrderEvent(order, venue=order.VENUE))
 
     # update status
     if order.status == OrderStatus.PENDING:

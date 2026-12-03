@@ -177,9 +177,8 @@ class MatchbookExecution(BaseExecution):
         if package_type == OrderPackageType.PLACE:
             dt = True if offer.id else False
             order.responses.placed(offer, dt=dt)
-            if offer.id:
-                order.bet_id = offer.id
-                self.flumine.log_control(OrderEvent(order, venue=order.VENUE))
+            order.bet_id = offer.id
+            self.flumine.log_control(OrderEvent(order, venue=order.VENUE))
         elif package_type == OrderPackageType.CANCEL:
             order.responses.cancelled(offer)
         elif package_type == OrderPackageType.UPDATE:
