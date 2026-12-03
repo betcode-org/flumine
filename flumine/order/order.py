@@ -586,7 +586,7 @@ class MatchbookOrder(BaseOrder):
     @property
     def size_matched(self) -> float:
         if self.current_order:
-            return self.current_order.stake_matched
+            return round(self.current_order.stake_matched, 2)
         else:
             return 0.0
 
@@ -596,7 +596,7 @@ class MatchbookOrder(BaseOrder):
             if self.current_order.status in ["cancelled", "matched", "flushed"]:
                 return 0.0
             else:
-                return self.current_order.remaining
+                return round(self.current_order.remaining, 2)
         else:
             return 0.0
 

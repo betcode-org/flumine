@@ -374,7 +374,7 @@ class MatchbookMarket(Market):
 
     @property
     def market_book_closed(self):
-        return self.status == "closed"
+        return self.status == "CLOSED"
 
     @property
     def publish_time(self) -> datetime.datetime:
@@ -423,4 +423,4 @@ class MatchbookMarket(Market):
 
     @property
     def status(self) -> Optional[str]:
-        return self.market_book.status
+        return self.market_book.status.upper()

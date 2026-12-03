@@ -698,4 +698,4 @@ class MatchbookMarketTest(unittest.TestCase):
         self.assertIsNone(self.market.venue)
 
     def test_status(self):
-        self.assertEqual(self.market.status, "open")
+        self.assertEqual(self.market.status, "OPEN")
