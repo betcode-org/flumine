@@ -157,7 +157,7 @@ def process_matchbook_current_orders(
             order_id=order_id,
         )
         if order is None:
-            logger.debug(
+            logger.warning(
                 f"MATCHBOOK Order {order_id} not present in blotter",
                 extra={
                     "ref": order_id,
@@ -176,18 +176,13 @@ def process_matchbook_current_order(
     # update
     order.update_current_order(current_order)
 
-    # # pick up Delayed orders
-    # if order.bet_id is None and current_order.id:
-    #     order.responses.placed(dt=True)
-    #     order.bet_id = current_order.id
-    #     order.executable()
-    #     log_control(OrderEvent(order, venue=order.VENUE))
-
     # update status
     if order.status == OrderStatus.PENDING:
         if order.current_order.status in ["cancelled", "matched", "flushed"]:
+            order.responses.placed(dt=True)
             order.execution_complete()
         elif order.current_order.status in ["open", "edited"]:
+            order.responses.placed(dt=True)
             order.executable()
     elif order.status == OrderStatus.UPDATING:
         # todo

@@ -175,7 +175,7 @@ class MatchbookExecution(BaseExecution):
             },
         )
         if package_type == OrderPackageType.PLACE:
-            dt = True if offer.id else False
+            dt = False if offer.status == "delayed" else True
             order.responses.placed(offer, dt=dt)
             order.bet_id = offer.id
             self.flumine.log_control(OrderEvent(order, venue=order.VENUE))

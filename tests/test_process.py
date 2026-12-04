@@ -193,35 +193,31 @@ class ProcessCurrentOrdersTest(unittest.TestCase):
         mock_order = mock.Mock(
             bet_id=None,
             status=OrderStatus.PENDING,
-            current_order=mock.Mock(status="delayed"),
+            current_order=mock.Mock(status="open"),
             async_=True,
         )
-        mock_current_order = mock.Mock(temp_id="123", market_id="market_id", id=456)
+        mock_current_order = mock.Mock()
         mock_log_control = mock.Mock()
         process.process_matchbook_current_order(
             mock_order, mock_current_order, mock_log_control
         )
         mock_order.update_current_order.assert_called_with(mock_current_order)
         mock_order.executable.assert_called()
-        mock_log_control.assert_called()
-        self.assertEqual(mock_order.bet_id, 456)
 
     def test_process_matchbook_current_order_pending_matched(self):
         mock_order = mock.Mock(
             bet_id=None,
             status=OrderStatus.PENDING,
-            current_order=mock.Mock(status="Matched"),
+            current_order=mock.Mock(status="matched"),
             async_=True,
         )
-        mock_current_order = mock.Mock(temp_id="123", market_id="market_id", id=456)
+        mock_current_order = mock.Mock()
         mock_log_control = mock.Mock()
         process.process_matchbook_current_order(
             mock_order, mock_current_order, mock_log_control
         )
         mock_order.update_current_order.assert_called_with(mock_current_order)
-        mock_order.executable.assert_called()
-        mock_log_control.assert_called()
-        self.assertEqual(mock_order.bet_id, 456)
+        mock_order.execution_complete.assert_called()
 
     def test_process_matchbook_current_order_matched(self):
         mock_current_order = mock.Mock(status="matched")
