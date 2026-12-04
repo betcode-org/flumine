@@ -238,10 +238,10 @@ class WorkersTest(unittest.TestCase):
         }
         worker.poll_market_closure({}, mock_flumine)
         mock__get_cleared_orders.assert_called_with(
-            mock_flumine, mock_client.betting_client, market_three.market_id
+            mock_flumine, mock_client, market_three.market_id
         )
         mock__get_cleared_market.assert_called_with(
-            mock_flumine, mock_client.betting_client, market_three.market_id
+            mock_flumine, mock_client, market_three.market_id
         )
 
     def test_poll_market_closure_paper(self):
@@ -258,18 +258,16 @@ class WorkersTest(unittest.TestCase):
         mock_flumine.markets.markets = {
             "1.23": mock_market,
         }
-        mock_betting_client = mock.Mock()
+        mock_client = mock.Mock()
         mock_cleared_orders = mock.Mock()
         mock_cleared_orders.orders = []
         mock_cleared_orders.more_available = False
-        mock_betting_client.betting.list_cleared_orders.return_value = (
+        mock_client.betting_client.betting.list_cleared_orders.return_value = (
             mock_cleared_orders
         )
 
-        self.assertTrue(
-            worker._get_cleared_orders(mock_flumine, mock_betting_client, "1.23")
-        )
-        mock_betting_client.betting.list_cleared_orders.assert_called_with(
+        self.assertTrue(worker._get_cleared_orders(mock_flumine, mock_client, "1.23"))
+        mock_client.betting_client.betting.list_cleared_orders.assert_called_with(
             bet_status="SETTLED",
             market_ids=["1.23"],
             from_record=0,
@@ -284,14 +282,12 @@ class WorkersTest(unittest.TestCase):
     @mock.patch("flumine.worker.events")
     def test__get_cleared_orders_status_error(self, mock_events, mock_config):
         mock_flumine = mock.Mock()
-        mock_betting_client = mock.Mock()
-        mock_betting_client.betting.list_cleared_orders.side_effect = (
+        mock_client = mock.Mock()
+        mock_client.betting_client.betting.list_cleared_orders.side_effect = (
             exceptions.StatusCodeError("503")
         )
-        self.assertFalse(
-            worker._get_cleared_orders(mock_flumine, mock_betting_client, "1.23")
-        )
-        mock_betting_client.betting.list_cleared_orders.assert_called_with(
+        self.assertFalse(worker._get_cleared_orders(mock_flumine, mock_client, "1.23"))
+        mock_client.betting_client.betting.list_cleared_orders.assert_called_with(
             bet_status="SETTLED",
             market_ids=["1.23"],
             from_record=0,
@@ -302,12 +298,12 @@ class WorkersTest(unittest.TestCase):
     @mock.patch("flumine.worker.events")
     def test__get_cleared_orders_error(self, mock_events, mock_config):
         mock_flumine = mock.Mock()
-        mock_betting_client = mock.Mock()
-        mock_betting_client.betting.list_cleared_orders.side_effect = BetfairError
-        self.assertFalse(
-            worker._get_cleared_orders(mock_flumine, mock_betting_client, "1.23")
+        mock_client = mock.Mock()
+        mock_client.betting_client.betting.list_cleared_orders.side_effect = (
+            BetfairError
         )
-        mock_betting_client.betting.list_cleared_orders.assert_called_with(
+        self.assertFalse(worker._get_cleared_orders(mock_flumine, mock_client, "1.23"))
+        mock_client.betting_client.betting.list_cleared_orders.assert_called_with(
             bet_status="SETTLED",
             market_ids=["1.23"],
             from_record=0,
@@ -323,18 +319,16 @@ class WorkersTest(unittest.TestCase):
         mock_flumine.markets.markets = {
             "1.23": mock_market,
         }
-        mock_betting_client = mock.Mock()
+        mock_client = mock.Mock()
         mock_cleared_orders = mock.Mock()
         mock_cleared_orders.orders = []
         mock_cleared_orders.more_available = False
-        mock_betting_client.betting.list_cleared_orders.return_value = (
+        mock_client.betting_client.betting.list_cleared_orders.return_value = (
             mock_cleared_orders
         )
 
-        self.assertFalse(
-            worker._get_cleared_orders(mock_flumine, mock_betting_client, "1.23")
-        )
-        mock_betting_client.betting.list_cleared_orders.assert_called_with(
+        self.assertFalse(worker._get_cleared_orders(mock_flumine, mock_client, "1.23"))
+        mock_client.betting_client.betting.list_cleared_orders.assert_called_with(
             bet_status="SETTLED",
             market_ids=["1.23"],
             from_record=0,
@@ -347,16 +341,14 @@ class WorkersTest(unittest.TestCase):
     @mock.patch("flumine.worker.events")
     def test__get_cleared_market(self, mock_events, mock_config):
         mock_flumine = mock.Mock()
-        mock_betting_client = mock.Mock()
+        mock_client = mock.Mock()
         mock_cleared_markets = mock.Mock()
         mock_cleared_markets.orders = [1]
-        mock_betting_client.betting.list_cleared_orders.return_value = (
+        mock_client.betting_client.betting.list_cleared_orders.return_value = (
             mock_cleared_markets
         )
-        self.assertTrue(
-            worker._get_cleared_market(mock_flumine, mock_betting_client, "1.23")
-        )
-        mock_betting_client.betting.list_cleared_orders.assert_called_with(
+        self.assertTrue(worker._get_cleared_market(mock_flumine, mock_client, "1.23"))
+        mock_client.betting_client.betting.list_cleared_orders.assert_called_with(
             bet_status="SETTLED",
             market_ids=["1.23"],
             group_by="MARKET",
@@ -369,16 +361,14 @@ class WorkersTest(unittest.TestCase):
     @mock.patch("flumine.worker.config")
     def test__get_cleared_market_no_orders(self, mock_config):
         mock_flumine = mock.Mock()
-        mock_betting_client = mock.Mock()
+        mock_client = mock.Mock()
         mock_cleared_markets = mock.Mock()
         mock_cleared_markets.orders = []
-        mock_betting_client.betting.list_cleared_orders.return_value = (
+        mock_client.betting_client.betting.list_cleared_orders.return_value = (
             mock_cleared_markets
         )
-        self.assertFalse(
-            worker._get_cleared_market(mock_flumine, mock_betting_client, "1.23")
-        )
-        mock_betting_client.betting.list_cleared_orders.assert_called_with(
+        self.assertFalse(worker._get_cleared_market(mock_flumine, mock_client, "1.23"))
+        mock_client.betting_client.betting.list_cleared_orders.assert_called_with(
             bet_status="SETTLED",
             market_ids=["1.23"],
             group_by="MARKET",
@@ -389,14 +379,12 @@ class WorkersTest(unittest.TestCase):
     @mock.patch("flumine.worker.events")
     def test__get_cleared_market_status_error(self, mock_events, mock_config):
         mock_flumine = mock.Mock()
-        mock_betting_client = mock.Mock()
-        mock_betting_client.betting.list_cleared_orders.side_effect = (
+        mock_client = mock.Mock()
+        mock_client.betting_client.betting.list_cleared_orders.side_effect = (
             exceptions.StatusCodeError("503")
         )
-        self.assertFalse(
-            worker._get_cleared_market(mock_flumine, mock_betting_client, "1.23")
-        )
-        mock_betting_client.betting.list_cleared_orders.assert_called_with(
+        self.assertFalse(worker._get_cleared_market(mock_flumine, mock_client, "1.23"))
+        mock_client.betting_client.betting.list_cleared_orders.assert_called_with(
             bet_status="SETTLED",
             market_ids=["1.23"],
             group_by="MARKET",
@@ -407,14 +395,32 @@ class WorkersTest(unittest.TestCase):
     @mock.patch("flumine.worker.events")
     def test__get_cleared_market_error(self, mock_events, mock_config):
         mock_flumine = mock.Mock()
-        mock_betting_client = mock.Mock()
-        mock_betting_client.betting.list_cleared_orders.side_effect = BetfairError
-        self.assertFalse(
-            worker._get_cleared_market(mock_flumine, mock_betting_client, "1.23")
+        mock_client = mock.Mock()
+        mock_client.betting_client.betting.list_cleared_orders.side_effect = (
+            BetfairError
         )
-        mock_betting_client.betting.list_cleared_orders.assert_called_with(
+        self.assertFalse(worker._get_cleared_market(mock_flumine, mock_client, "1.23"))
+        mock_client.betting_client.betting.list_cleared_orders.assert_called_with(
             bet_status="SETTLED",
             market_ids=["1.23"],
             group_by="MARKET",
             customer_strategy_refs=[mock_config.customer_strategy_ref],
+        )
+
+    @mock.patch("flumine.worker.events")
+    def test_matchbook_settled_orders(self, mock_events):
+        mock_client = mock.Mock(VENUE=VenueType.MATCHBOOK)
+        mock_cleared_bet = mock.Mock()
+        mock_settled_bets = mock.Mock(
+            markets=[mock.Mock(selections=[mock.Mock(bets=[mock_cleared_bet])])]
+        )
+        mock_client.betting_client.get_settled_bets.return_value = mock_settled_bets
+        mock_flumine = mock.Mock(clients=[mock_client])
+        worker.matchbook_settled_orders({}, mock_flumine)
+        mock_events.ClearedOrdersEvent.assert_called_with(
+            [mock_cleared_bet],
+            venue=VenueType.MATCHBOOK,
+        )
+        mock_flumine.log_control.assert_called_with(
+            mock_events.ClearedOrdersEvent.return_value
         )
