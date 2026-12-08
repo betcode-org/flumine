@@ -410,12 +410,20 @@ class WorkersTest(unittest.TestCase):
     @mock.patch("flumine.worker.events")
     def test_tote_settled_orders(self, mock_events):
         mock_client = mock.Mock(VENUE=VenueType.TOTE)
-        mock_bets = {"bets": {"nodes": [1, 2, 3]}}
+        mock_bets = {
+            "bets": {
+                "nodes": [
+                    {"settlement": {"status": "SETTLED"}},
+                    {"settlement": {"status": "PENDING"}},
+                    {"settlement": {"status": "PENDING"}},
+                ]
+            }
+        }
         mock_client.betting_client.get_bets.return_value = mock_bets
         mock_flumine = mock.Mock(clients=[mock_client])
         worker.tote_settled_orders({}, mock_flumine)
         mock_events.ClearedOrdersEvent.assert_called_with(
-            [1, 2, 3],
+            [{"settlement": {"status": "SETTLED"}}],
             venue=VenueType.TOTE,
         )
         mock_flumine.log_control.assert_called_with(

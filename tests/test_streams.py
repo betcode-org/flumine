@@ -40,6 +40,19 @@ class StreamsTest(unittest.TestCase):
             streaming_timeout=mock_client.order_streaming_timeout,
         )
 
+    @mock.patch("flumine.streams.streams.Streams.add_tote_order_polling")
+    def test_add_client_tote(self, mock_add_tote_order_polling):
+        mock_client = mock.Mock(
+            order_stream=True, paper_trade=False, order_stream_cls=None
+        )
+        mock_client.VENUE = streams.VenueType.TOTE
+        self.streams.add_client(mock_client)
+        mock_add_tote_order_polling.assert_called_with(
+            mock_client,
+            conflate_ms=mock_client.order_stream_conflate_ms,
+            streaming_timeout=mock_client.order_streaming_timeout,
+        )
+
     @mock.patch("flumine.streams.streams.Streams.add_simulated_order_stream")
     def test_add_client_paper_trade(self, mock_add_simulated_order_stream):
         mock_client = mock.Mock(
@@ -93,6 +106,20 @@ class StreamsTest(unittest.TestCase):
         self.streams.add_betfair_order_stream(
             mock_client, conflate_ms, streaming_timeout
         )
+        mock_add_stream.assert_called_with(mock_order_stream_class.return_value)
+        mock_order_stream_class.assert_called_with(
+            conflate_ms=conflate_ms,
+            streaming_timeout=streaming_timeout,
+            client=mock_client,
+        )
+
+    @mock.patch("flumine.streams.streams.ToteOrderPolling")
+    @mock.patch("flumine.streams.streams.Streams.add_stream")
+    def test_add_tote_order_polling(self, mock_add_stream, mock_order_stream_class):
+        conflate_ms = 500
+        streaming_timeout = 0.5
+        mock_client = mock.Mock()
+        self.streams.add_tote_order_polling(mock_client, conflate_ms, streaming_timeout)
         mock_add_stream.assert_called_with(mock_order_stream_class.return_value)
         mock_order_stream_class.assert_called_with(
             conflate_ms=conflate_ms,

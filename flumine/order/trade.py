@@ -7,11 +7,12 @@ from typing import Union, Type, Optional
 from betfairlightweight.resources.bettingresources import CurrentOrder
 
 from ..strategy.strategy import BaseStrategy
-from .order import BetfairOrder
+from .order import BetfairOrder, ToteOrder
 from .ordertype import (
     LimitOrder,
     LimitOnCloseOrder,
     MarketOnCloseOrder,
+    ToteMarketOnCloseOrder,
 )
 from ..exceptions import OrderError
 from .. import config
@@ -86,12 +87,14 @@ class Trade:
     def create_order(
         self,
         side: str,
-        order_type: Union[LimitOrder, LimitOnCloseOrder, MarketOnCloseOrder],
-        order: Type[BetfairOrder] = BetfairOrder,
+        order_type: Union[
+            LimitOrder, LimitOnCloseOrder, MarketOnCloseOrder, ToteMarketOnCloseOrder
+        ],
+        order: Union[Type[BetfairOrder], Type[ToteOrder]] = BetfairOrder,
         sep: str = config.order_sep,
-        context: dict = None,
-        notes: collections.OrderedDict = None,
-    ) -> BetfairOrder:
+        context: Optional[dict] = None,
+        notes: Optional[collections.OrderedDict] = None,
+    ) -> Union[BetfairOrder, ToteOrder]:
         if order_type.VENUE != order.VENUE:
             raise OrderError(
                 "Incorrect order/order_type venue combination for trade.create_order"

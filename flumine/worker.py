@@ -294,13 +294,15 @@ def tote_settled_orders(context: dict, flumine) -> None:
             except ToteAPIError:
                 logger.exception("tote_settled_orders: get_bets() failed")
                 continue
-            bets = bet_response["bets"]["nodes"]
+            bets = [
+                b
+                for b in bet_response["bets"]["nodes"]
+                if b["settlement"]["status"] == "SETTLED"
+            ]
             if bets:
-                # todo flumine.handler_queue.put(
-                #     events.ClearedOrdersEvent(
-                #         bets, venue=VenueType.TOTE
-                #     )
-                # )
+                flumine.handler_queue.put(
+                    events.ClearedOrdersEvent(bets, venue=VenueType.TOTE)
+                )
                 flumine.log_control(
                     events.ClearedOrdersEvent(bets, venue=VenueType.TOTE)
                 )

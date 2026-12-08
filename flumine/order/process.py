@@ -145,3 +145,38 @@ def create_order_from_current(
         },
     )
     return order
+
+
+def process_tote_current_orders(
+    markets: Markets, strategies: Strategies, event, log_control, add_market
+) -> None:
+    for current_order in event.event:
+        order_id = current_order["id"]
+        # check every market for the order
+        for market in markets:
+            try:
+                order = market.blotter[str(order_id)]
+            except KeyError:
+                continue
+            if order:
+                break
+        else:
+            logger.debug(
+                f"TOTE Order {order_id} not present in blotter",
+                extra={
+                    "order_id": order_id,
+                    "current_order": current_order,
+                },
+            )
+            continue
+
+        # process order status
+        process_tote_current_order(order, current_order, log_control)
+
+
+def process_tote_current_order(order: BaseOrder, current_order, log_control) -> None:
+    # update
+    order.update_current_order(current_order)
+
+    # update status
+    # todo if async execution is added

@@ -686,7 +686,7 @@ class ToteOrderTest(unittest.TestCase):
 
     def test_size_matched(self):
         self.assertEqual(self.order.size_matched, 0)
-        mock_current_order = {"average_price_matched": 12}
+        mock_current_order = {"size_matched": 12}
         self.order.responses.current_order = mock_current_order
         self.assertEqual(self.order.size_matched, 12)
 

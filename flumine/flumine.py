@@ -1,6 +1,7 @@
 import logging
 
 from .baseflumine import BaseFlumine
+from .clients import ToteClient
 from .events.events import EventType
 from . import worker
 
@@ -97,6 +98,15 @@ class Flumine(BaseFlumine):
                 worker.BackgroundWorker(
                     self,
                     function=worker.poll_market_closure,
+                    interval=60,
+                    start_delay=10,  # wait for login
+                )
+            )
+        if any(isinstance(client, ToteClient) for client in self.clients):
+            self.add_worker(
+                worker.BackgroundWorker(
+                    self,
+                    function=worker.tote_settled_orders,
                     interval=60,
                     start_delay=10,  # wait for login
                 )
