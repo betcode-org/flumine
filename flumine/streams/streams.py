@@ -1,12 +1,13 @@
 import time
 import logging
-from typing import Union, Iterator
+from typing import Union, Iterator, Optional
 
 from .betfairmarketstream import BetfairMarketStream
 from .betfairdatastream import BetfairDataStream
 from .betfairhistoricalstream import BetfairHistoricalStream
 from .betfairorderstream import BetfairOrderStream
 from .simulatedorderstream import SimulatedOrderStream
+from .toteorderpolling import ToteOrderPolling
 from ..clients import VenueType, BaseClient
 
 logger = logging.getLogger(__name__)
@@ -33,6 +34,12 @@ class Streams:
                     )
                 elif client.VENUE == VenueType.BETFAIR:
                     self.add_betfair_order_stream(
+                        client,
+                        conflate_ms=client.order_stream_conflate_ms,
+                        streaming_timeout=client.order_streaming_timeout,
+                    )
+                elif client.VENUE == VenueType.TOTE:
+                    self.add_tote_order_polling(
                         client,
                         conflate_ms=client.order_stream_conflate_ms,
                         streaming_timeout=client.order_streaming_timeout,
@@ -66,10 +73,26 @@ class Streams:
     def add_betfair_order_stream(
         self,
         client: BaseClient,
-        conflate_ms: int = None,
-        streaming_timeout: float = 0.25,
+        conflate_ms: Optional[int] = None,
+        streaming_timeout: Optional[float] = 0.25,
     ) -> BetfairOrderStream:
+        streaming_timeout = streaming_timeout or 0.25
         stream = BetfairOrderStream(
+            conflate_ms=conflate_ms,
+            streaming_timeout=streaming_timeout,
+            client=client,
+        )
+        stream.flumine = self.flumine
+        return self.add_stream(stream)
+
+    def add_tote_order_polling(
+        self,
+        client: BaseClient,
+        conflate_ms: Optional[int] = None,
+        streaming_timeout: Optional[float] = 2.00,
+    ) -> ToteOrderPolling:
+        streaming_timeout = streaming_timeout or 2.00
+        stream = ToteOrderPolling(
             conflate_ms=conflate_ms,
             streaming_timeout=streaming_timeout,
             client=client,
@@ -80,10 +103,11 @@ class Streams:
     def add_simulated_order_stream(
         self,
         client: BaseClient,
-        conflate_ms: int = None,
-        streaming_timeout: float = 0.25,
+        conflate_ms: Optional[int] = None,
+        streaming_timeout: Optional[float] = 0.25,
     ) -> SimulatedOrderStream:
         logger.warning("Client %s now paper trading", client.betting_client.username)
+        streaming_timeout = streaming_timeout or 0.25
         stream = SimulatedOrderStream(
             conflate_ms=conflate_ms,
             streaming_timeout=streaming_timeout,

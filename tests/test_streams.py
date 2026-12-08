@@ -7,6 +7,7 @@ from flumine.streams import (
     streams,
     betfairdatastream,
     betfairhistoricalstream,
+    totemarketpolling,
 )
 from flumine.streams.basestream import BaseStream
 from flumine.streams.simulatedorderstream import CurrentOrders
@@ -34,6 +35,19 @@ class StreamsTest(unittest.TestCase):
         mock_client.VENUE = streams.VenueType.BETFAIR
         self.streams.add_client(mock_client)
         add_betfair_order_stream.assert_called_with(
+            mock_client,
+            conflate_ms=mock_client.order_stream_conflate_ms,
+            streaming_timeout=mock_client.order_streaming_timeout,
+        )
+
+    @mock.patch("flumine.streams.streams.Streams.add_tote_order_polling")
+    def test_add_client_tote(self, mock_add_tote_order_polling):
+        mock_client = mock.Mock(
+            order_stream=True, paper_trade=False, order_stream_cls=None
+        )
+        mock_client.VENUE = streams.VenueType.TOTE
+        self.streams.add_client(mock_client)
+        mock_add_tote_order_polling.assert_called_with(
             mock_client,
             conflate_ms=mock_client.order_stream_conflate_ms,
             streaming_timeout=mock_client.order_streaming_timeout,
@@ -92,6 +106,20 @@ class StreamsTest(unittest.TestCase):
         self.streams.add_betfair_order_stream(
             mock_client, conflate_ms, streaming_timeout
         )
+        mock_add_stream.assert_called_with(mock_order_stream_class.return_value)
+        mock_order_stream_class.assert_called_with(
+            conflate_ms=conflate_ms,
+            streaming_timeout=streaming_timeout,
+            client=mock_client,
+        )
+
+    @mock.patch("flumine.streams.streams.ToteOrderPolling")
+    @mock.patch("flumine.streams.streams.Streams.add_stream")
+    def test_add_tote_order_polling(self, mock_add_stream, mock_order_stream_class):
+        conflate_ms = 500
+        streaming_timeout = 0.5
+        mock_client = mock.Mock()
+        self.streams.add_tote_order_polling(mock_client, conflate_ms, streaming_timeout)
         mock_add_stream.assert_called_with(mock_order_stream_class.return_value)
         mock_order_stream_class.assert_called_with(
             conflate_ms=conflate_ms,
@@ -996,3 +1024,27 @@ class TestBetfairSportsDataStream(unittest.TestCase):
     #
     # def test_handle_output(self):
     #     pass
+
+
+class TestToteMarketPolling(unittest.TestCase):
+    def setUp(self) -> None:
+        self.mock_flumine = mock.Mock()
+        self.stream = totemarketpolling.ToteMarketPolling(
+            self.mock_flumine, 123, 0.01, 100, {"test": "me"}, {"please": "now"}
+        )
+
+    def test_init(self):
+        self.assertEqual(self.stream.VENUE, VenueType.TOTE)
+        self.assertEqual(self.stream.flumine, self.mock_flumine)
+        self.assertEqual(self.stream.stream_id, 123)
+        self.assertEqual(self.stream.market_filter, {"test": "me"})
+        self.assertEqual(self.stream.market_data_filter, {"please": "now"})
+        self.assertEqual(self.stream.streaming_timeout, 0.01)
+        self.assertEqual(self.stream.conflate_ms, 100)
+        self.assertIsNone(self.stream._stream)
+
+    # def test_run(self):
+    #     pass
+
+    def test_stream_running(self):
+        self.assertTrue(self.stream.stream_running)

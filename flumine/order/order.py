@@ -509,3 +509,53 @@ class BetfairOrder(BaseOrder):
             return False
         else:
             return c in VALID_BETFAIR_CUSTOMER_ORDER_REF_CHARACTERS
+
+
+class ToteOrder(BaseOrder):
+    VENUE = VenueType.TOTE
+
+    # updates
+    def place(self, publish_time: int, market_version: int, async_: bool) -> None:
+        self.publish_time = publish_time
+        self.market_version = market_version
+        self.async_ = async_
+        self.placing()
+
+    # instructions
+    def create_place_instruction(self) -> dict:
+        return self.order_type.place_instruction(self.id)
+
+    # currentOrder
+    @property
+    def average_price_matched(self) -> float:
+        return self.current_order.get("average_price_matched", 0)
+
+    @property
+    def size_matched(self) -> float:
+        return self.current_order.get("size_matched", 0)
+
+    @property
+    def size_remaining(self):
+        return 0.0  # todo
+
+    @property
+    def size_cancelled(self) -> float:
+        return 0.0  # todo
+
+    @property
+    def size_lapsed(self) -> float:
+        return 0.0  # todo
+
+    @property
+    def size_voided(self) -> float:
+        return 0.0  # todo
+
+    @property
+    def current_order(self) -> Union[CurrentOrder, SimulatedOrder, dict]:
+        # todo update for tote_order_polling
+        if self.responses.current_order:
+            return self.responses.current_order
+        elif self.responses.place_response:
+            return self.responses.place_response
+        else:
+            return {}

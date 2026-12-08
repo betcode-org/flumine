@@ -2,9 +2,10 @@ import time
 import queue
 import logging
 import threading
-from typing import Type
+from typing import Type, Optional
 from betfairlightweight import resources
 
+from .execution.toteexecution import ToteExecution
 from .strategy.strategy import Strategies, BaseStrategy
 from .streams.basestream import BaseStream
 from .streams.streams import Streams
@@ -16,7 +17,7 @@ from .markets.market import Market, ToteMarket
 from .markets.middleware import Middleware, SimulatedMiddleware
 from .execution.betfairexecution import BetfairExecution
 from .execution.simulatedexecution import SimulatedExecution
-from .order.process import process_current_orders
+from .order.process import process_current_orders, process_tote_current_orders
 from .controls.clientcontrols import BaseControl, MaxTransactionCount
 from .controls.tradingcontrols import (
     OrderValidation,
@@ -33,7 +34,7 @@ logger = logging.getLogger(__name__)
 class BaseFlumine:
     SIMULATED = False
 
-    def __init__(self, client: BaseClient = None):
+    def __init__(self, client: Optional[BaseClient] = None):
         """
         Base framework class
 
@@ -60,6 +61,7 @@ class BaseFlumine:
         # order execution class
         self.simulated_execution = SimulatedExecution(self)
         self.betfair_execution = BetfairExecution(self)
+        self.tote_execution = ToteExecution(self)
 
         # add client
         if client:
@@ -373,6 +375,14 @@ class BaseFlumine:
                         self.log_control,
                         self._add_market,
                     )
+                elif event.venue == VenueType.TOTE:
+                    process_tote_current_orders(
+                        self.markets,
+                        self.strategies,
+                        event,
+                        self.log_control,
+                        self._add_market,
+                    )
                 else:
                     raise NotImplementedError()
         for market in self.markets:
@@ -498,6 +508,17 @@ class BaseFlumine:
                 return
 
             meta_orders = market.blotter.process_cleared_orders(event.event)
+        elif event.venue == VenueType.TOTE:
+            market_id, meta_orders = None, []
+            for cleared_order in event.event:
+                for market in self.markets:
+                    try:
+                        order = market.blotter[str(cleared_order["id"])]
+                    except KeyError:
+                        continue
+                    if order:
+                        meta_orders.append(order)
+                        break
         else:
             logger.warning("Unknown venue in '_process_cleared_orders'")
             return
@@ -580,6 +601,7 @@ class BaseFlumine:
         # shutdown thread pools
         self.simulated_execution.shutdown()
         self.betfair_execution.shutdown()
+        self.tote_execution.shutdown()
         # shutdown logging controls
         self.log_control(events.TerminationEvent(self))
         for c in self._logging_controls:

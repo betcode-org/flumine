@@ -36,12 +36,27 @@ class BaseEvent:
     EVENT_TYPE = None
     QUEUE_TYPE = None
 
-    __slots__ = ["_time_created", "event", "venue", "callback"]
+    __slots__ = [
+        "_time_created",
+        "event",
+        "venue",
+        "callback",
+        "client",
+        "streaming_unique_id",
+    ]
 
-    def __init__(self, event, venue: VenueType = VenueType.BETFAIR):
+    def __init__(
+        self,
+        event,
+        venue: VenueType = VenueType.BETFAIR,
+        client=None,
+        streaming_unique_id=None,
+    ):
         self._time_created = datetime.datetime.now(datetime.timezone.utc)
         self.event = event
         self.venue = venue
+        self.client = client
+        self.streaming_unique_id = streaming_unique_id
 
     @property
     def elapsed_seconds(self):

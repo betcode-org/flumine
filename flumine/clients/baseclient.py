@@ -22,10 +22,10 @@ class BaseClient:
         capital_base: int = DEFAULT_CAPITAL_BASE,
         commission_base: float = DEFAULT_COMMISSION_BASE,
         interactive_login: bool = False,
-        username: str = None,
+        username: Optional[str] = None,
         order_stream: bool = True,
-        order_stream_conflate_ms: int = None,
-        order_streaming_timeout: float = 0.25,
+        order_stream_conflate_ms: Optional[int] = None,
+        order_streaming_timeout: Optional[float] = None,
         best_price_execution: bool = True,
         min_bet_validation: bool = True,
         paper_trade: bool = False,
@@ -84,6 +84,8 @@ class BaseClient:
                 self.execution = flumine.simulated_execution
             elif self.VENUE == VenueType.BETFAIR:
                 self.execution = flumine.betfair_execution
+            elif self.VENUE == VenueType.TOTE:
+                self.execution = flumine.tote_execution
 
     def add_transaction(self, count: int, failed: bool = False) -> None:
         for control in self.trading_controls:

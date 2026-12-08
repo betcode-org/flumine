@@ -3,6 +3,17 @@
 Release History
 ---------------
 
+3.5.0 (2026-12-08)
++++++++++++++++++++
+
+**Improvements**
+
+- Tote integration, execution/orders
+
+**Libraries**
+
+- tote added at 0.3.0
+
 3.4.1 (2026-11-14)
 +++++++++++++++++++
 
