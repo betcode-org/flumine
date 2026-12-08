@@ -15,6 +15,7 @@ from flumine.execution.baseexecution import (
 )
 from flumine.execution.betfairexecution import BetfairExecution
 from flumine.execution.simulatedexecution import SimulatedExecution
+from flumine.execution.toteexecution import ToteExecution
 from flumine.order.order import OrderStatus
 
 
@@ -1443,3 +1444,56 @@ class SimulatedExecutionTest(unittest.TestCase):
         mock_time.sleep.assert_called_with(
             mock_order_package.simulated_latency_plus_delay
         )
+
+
+class MatchbookExecutionTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.mock_flumine = mock.Mock()
+        self.execution = ToteExecution(self.mock_flumine)
+
+    def test_init(self):
+        self.assertEqual(self.execution.VENUE, VenueType.TOTE)
+
+    @mock.patch("flumine.execution.toteexecution.ToteExecution.execute_place")
+    def test_handler_place(self, mock_execute_place):
+        mock_execute_place.__name__ = "execute_place"
+        mock_order_package = mock.Mock(elapsed_seconds=1)
+        mock_order_package.package_type = OrderPackageType.PLACE
+        mock_thread_pool = mock.Mock(_threads=())
+        self.execution._thread_pool = mock_thread_pool
+        self.execution.handler(mock_order_package)
+
+    @mock.patch("flumine.execution.toteexecution.ToteExecution._order_logger")
+    def test_execute_place_success(self, mock__order_logger):
+        mock_session = mock.Mock()
+        mock_order = mock.Mock(id="123")
+        mock_order.trade.__enter__ = mock.Mock()
+        mock_order.trade.__exit__ = mock.Mock()
+        mock_order_package = mock.MagicMock()
+        mock_order_package.__len__.return_value = 1
+        mock_order_package.__iter__.side_effect = lambda: iter([mock_order])
+        mock_order_package.info = {}
+        mock_response = {"placeBets": {"ticket": {"bets": {"nodes": [{"id": "123"}]}}}}
+        mock_order_package.client.betting_client.place_bets.return_value = mock_response
+
+        self.execution.execute_place(mock_order_package, mock_session)
+        mock__order_logger.assert_called_with(
+            mock_order, {"id": "123"}, mock_order_package.package_type
+        )
+        mock_order.execution_complete.assert_called_with()
+        mock_order.trade.__enter__.assert_called_with()
+        mock_order.trade.__exit__.assert_called_with(None, None, None)
+        mock_order_package.client.betting_client.place_bets.assert_called_with(
+            bets=[order.create_place_instruction() for order in mock_order_package]
+        )
+
+    @mock.patch("flumine.execution.toteexecution.OrderEvent")
+    def test__order_logger_place(self, mock_order_event):
+        mock_order = mock.Mock(async_=False)
+        mock_response = {
+            "id": "123",
+            "placement": {"status": "matched", "rejectionReason": None},
+        }
+        self.execution._order_logger(mock_order, mock_response, OrderPackageType.PLACE)
+        self.mock_flumine.log_control.assert_called_with(mock_order_event(mock_order))
+        mock_order.responses.placed.assert_called_with(mock_response, dt=True)

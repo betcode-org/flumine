@@ -1,4 +1,5 @@
 from enum import Enum
+from tote.hubclient import HubClient
 from betfairlightweight.resources.bettingresources import LineRangeInfo
 
 from ..clients.clients import VenueType
@@ -118,4 +119,51 @@ class MarketOnCloseOrder(BaseOrderType):
         return {
             "order_type": self.ORDER_TYPE.value,
             "liability": self.liability,
+        }
+
+
+class ToteMarketOnCloseOrder(BaseOrderType):
+    VENUE = VenueType.TOTE
+    ORDER_TYPE = OrderTypes.MARKET_ON_CLOSE
+
+    def __init__(
+        self,
+        size,
+        product_id,
+        product_leg_id,
+        product_leg_selection_id,
+        price_requested,
+    ):
+        self.size = size
+        self.product_id = product_id
+        self.product_leg_id = product_leg_id
+        self.product_leg_selection_id = product_leg_selection_id
+        self.liability = size
+        self.price_requested = price_requested
+        self.price_matched = None  # updated when finalised
+
+    def place_instruction(self, order_id) -> dict:
+        return HubClient.build_bet(
+            self.product_id,
+            [
+                {
+                    "productLegId": self.product_leg_id,
+                    "selections": [
+                        {"productLegSelectionID": self.product_leg_selection_id}
+                    ],
+                }
+            ],
+            stake=self.size,
+            bet_id=order_id,
+        )
+
+    @property
+    def info(self):
+        return {
+            "order_type": self.ORDER_TYPE,
+            "size": self.size,
+            "price_requested": self.price_requested,
+            "t_product_id": self.product_id,
+            "t_product_leg_id": self.product_leg_id,
+            "t_product_leg_selection_id": self.product_leg_selection_id,
         }

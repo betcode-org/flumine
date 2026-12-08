@@ -7,6 +7,7 @@ from unittest import mock
 from flumine.order.order import (
     BaseOrder,
     BetfairOrder,
+    ToteOrder,
     VenueType,
     OrderTypes,
     OrderStatus,
@@ -645,3 +646,65 @@ class IsValidCustomerOrderRefTestCase(unittest.TestCase):
     def test_special_characters_False(self):
         for c in list('!"£$%'):
             self.assertFalse(BetfairOrder.is_valid_customer_order_ref_character((c)))
+
+
+class ToteOrderTest(unittest.TestCase):
+    def setUp(self) -> None:
+        mock_client = mock.Mock(paper_trade=False)
+        self.mock_trade = mock.Mock(
+            client=mock_client, market_id="1.1", selection_id=123, info={}
+        )
+        self.mock_status = mock.Mock()
+        self.mock_order_type = mock.Mock(info={}, size=2.0, liability=2.0)
+        self.order = ToteOrder(self.mock_trade, "BACK", self.mock_order_type)
+
+    def test_init(self):
+        self.assertEqual(self.order.VENUE, VenueType.TOTE)
+
+    @mock.patch("flumine.order.order.ToteOrder.placing")
+    def test_place(self, mock_placing):
+        self.order.place(123, 456, False)
+        self.assertFalse(self.order._simulated)
+        self.assertEqual(self.order.publish_time, 123)
+        self.assertEqual(self.order.market_version, 456)
+        self.assertFalse(self.order.async_)
+        mock_placing.assert_called_with()
+
+    def test_create_place_instruction(self):
+        self.mock_order_type.ORDER_TYPE = OrderTypes.LIMIT
+        self.assertEqual(
+            self.order.create_place_instruction(),
+            self.mock_order_type.place_instruction.return_value,
+        )
+        self.order.order_type.place_instruction.assert_called_with(self.order.id)
+
+    def test_average_price_matched(self):
+        self.assertEqual(self.order.average_price_matched, 0)
+        mock_current_order = {"average_price_matched": 12.3}
+        self.order.responses.current_order = mock_current_order
+        self.assertEqual(self.order.average_price_matched, 12.3)
+
+    def test_size_matched(self):
+        self.assertEqual(self.order.size_matched, 0)
+        mock_current_order = {"average_price_matched": 12}
+        self.order.responses.current_order = mock_current_order
+        self.assertEqual(self.order.size_matched, 12)
+
+    def test_size_remaining(self):
+        self.assertEqual(self.order.size_remaining, 0)
+
+    def test_size_cancelled(self):
+        self.assertEqual(self.order.size_cancelled, 0)
+
+    def test_size_lapsed(self):
+        self.assertEqual(self.order.size_lapsed, 0)
+
+    def test_size_voided(self):
+        self.assertEqual(self.order.size_voided, 0)
+
+    def test_current_order(self):
+        self.assertEqual(self.order.current_order, {})
+        self.order.responses.place_response = {"tee": "way"}
+        self.assertEqual(self.order.current_order, {"tee": "way"})
+        self.order.responses.current_order = {"D": "RIZZ"}
+        self.assertEqual(self.order.current_order, {"D": "RIZZ"})

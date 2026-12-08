@@ -8,6 +8,7 @@ from flumine.order.ordertype import (
     LimitOrder,
     LimitOnCloseOrder,
     MarketOnCloseOrder,
+    ToteMarketOnCloseOrder,
 )
 
 
@@ -130,4 +131,49 @@ class MarketOnCloseOrderTest(unittest.TestCase):
     def test_info(self):
         self.assertEqual(
             self.order_type.info, {"liability": 128, "order_type": "Market on close"}
+        )
+
+
+class ToteMarketOnCloseOrderTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.order_type = ToteMarketOnCloseOrder(2.00, "123", "456", "678", 12.00)
+
+    def test_init(self):
+        self.assertEqual(self.order_type.VENUE, VenueType.TOTE)
+        self.assertEqual(self.order_type.ORDER_TYPE, OrderTypes.MARKET_ON_CLOSE)
+        self.assertEqual(self.order_type.size, 2.00)
+        self.assertEqual(self.order_type.product_id, "123")
+        self.assertEqual(self.order_type.product_leg_id, "456")
+        self.assertEqual(self.order_type.product_leg_selection_id, "678")
+        self.assertEqual(self.order_type.liability, 2.00)
+        self.assertEqual(self.order_type.price_requested, 12.00)
+        self.assertIsNone(self.order_type.price_matched)
+
+    def test_place_instruction(self):
+        self.assertEqual(
+            self.order_type.place_instruction(123),
+            {
+                "betId": 123,
+                "legs": [
+                    {
+                        "productLegId": "456",
+                        "selections": [{"productLegSelectionID": "678"}],
+                    }
+                ],
+                "productId": "123",
+                "stake": {"currencyCode": "GBP", "totalAmount": 2.0},
+            },
+        )
+
+    def test_info(self):
+        self.assertEqual(
+            self.order_type.info,
+            {
+                "order_type": OrderTypes.MARKET_ON_CLOSE,
+                "size": 2.00,
+                "price_requested": 12.00,
+                "t_product_id": "123",
+                "t_product_leg_id": "456",
+                "t_product_leg_selection_id": "678",
+            },
         )

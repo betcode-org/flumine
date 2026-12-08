@@ -7,6 +7,7 @@ from flumine.streams import (
     streams,
     betfairdatastream,
     betfairhistoricalstream,
+    totemarketpolling,
 )
 from flumine.streams.basestream import BaseStream
 from flumine.streams.simulatedorderstream import CurrentOrders
@@ -996,3 +997,27 @@ class TestBetfairSportsDataStream(unittest.TestCase):
     #
     # def test_handle_output(self):
     #     pass
+
+
+class TestToteMarketPolling(unittest.TestCase):
+    def setUp(self) -> None:
+        self.mock_flumine = mock.Mock()
+        self.stream = totemarketpolling.ToteMarketPolling(
+            self.mock_flumine, 123, 0.01, 100, {"test": "me"}, {"please": "now"}
+        )
+
+    def test_init(self):
+        self.assertEqual(self.stream.VENUE, VenueType.TOTE)
+        self.assertEqual(self.stream.flumine, self.mock_flumine)
+        self.assertEqual(self.stream.stream_id, 123)
+        self.assertEqual(self.stream.market_filter, {"test": "me"})
+        self.assertEqual(self.stream.market_data_filter, {"please": "now"})
+        self.assertEqual(self.stream.streaming_timeout, 0.01)
+        self.assertEqual(self.stream.conflate_ms, 100)
+        self.assertIsNone(self.stream._stream)
+
+    # def test_run(self):
+    #     pass
+
+    def test_stream_running(self):
+        self.assertTrue(self.stream.stream_running)
